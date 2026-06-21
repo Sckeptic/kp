@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Panditain Career Guidance Platform"
+version = "1.0.0"
+id = "artifacts/panditain"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 20986
+
+[services.development]
+run = "pnpm --filter @workspace/panditain run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/panditain", "run", "build" ]
+publicDir = "artifacts/panditain/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "20986"
+BASE_PATH = "/"

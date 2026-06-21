@@ -1,0 +1,695 @@
+openapi: 3.1.0
+info:
+  title: Api
+  version: 0.1.0
+  description: Panditain Career Guidance Platform API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: assessments
+    description: Career assessment operations
+  - name: admin
+    description: Admin panel operations
+  - name: questions
+    description: Question management
+  - name: settings
+    description: Platform settings
+
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /assessments:
+    get:
+      operationId: listAssessments
+      tags: [admin]
+      summary: List all assessment submissions (admin)
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: List of assessments
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssessmentListResponse"
+    post:
+      operationId: createAssessment
+      tags: [assessments]
+      summary: Submit a new career assessment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssessmentInput"
+      responses:
+        "201":
+          description: Assessment created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Assessment"
+
+  /assessments/{id}:
+    get:
+      operationId: getAssessment
+      tags: [assessments]
+      summary: Get a specific assessment
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Assessment details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AssessmentDetail"
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteAssessment
+      tags: [admin]
+      summary: Delete an assessment (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /assessments/{id}/analyze:
+    post:
+      operationId: analyzeAssessment
+      tags: [assessments]
+      summary: Trigger AI analysis and generate report
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Analysis complete
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Report"
+
+  /assessments/{id}/report:
+    get:
+      operationId: getReport
+      tags: [assessments]
+      summary: Get the generated AI report for an assessment
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Report
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Report"
+        "404":
+          description: Report not found yet
+
+  /admin/stats:
+    get:
+      operationId: getAdminStats
+      tags: [admin]
+      summary: Get admin dashboard statistics
+      responses:
+        "200":
+          description: Statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminStats"
+
+  /admin/export-csv:
+    get:
+      operationId: exportCsv
+      tags: [admin]
+      summary: Export all submissions as CSV
+      responses:
+        "200":
+          description: CSV file
+          content:
+            text/csv:
+              schema:
+                type: string
+
+  /questions:
+    get:
+      operationId: listQuestions
+      tags: [questions]
+      summary: Get all questions organized by section
+      responses:
+        "200":
+          description: Questions by section
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuestionBank"
+
+  /questions/{id}:
+    put:
+      operationId: updateQuestion
+      tags: [questions]
+      summary: Update a question (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuestionUpdate"
+      responses:
+        "200":
+          description: Updated question
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Question"
+
+  /settings:
+    get:
+      operationId: getSettings
+      tags: [settings]
+      summary: Get platform settings
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Settings"
+    put:
+      operationId: updateSettings
+      tags: [settings]
+      summary: Update platform settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SettingsUpdate"
+      responses:
+        "200":
+          description: Updated settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Settings"
+
+  /settings/telegram-test:
+    post:
+      operationId: testTelegram
+      tags: [settings]
+      summary: Test Telegram bot connection
+      responses:
+        "200":
+          description: Test result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TelegramTestResult"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    UserInfo:
+      type: object
+      required: [fullName, age, gender, education, stream, occupation, city, state, phone]
+      properties:
+        fullName:
+          type: string
+        age:
+          type: integer
+        gender:
+          type: string
+        education:
+          type: string
+        stream:
+          type: string
+        occupation:
+          type: string
+        city:
+          type: string
+        state:
+          type: string
+        phone:
+          type: string
+        email:
+          type: ["string", "null"]
+
+    AssessmentAnswers:
+      type: object
+      required: [personality, aptitude, careerInterest, workStyle, skills]
+      properties:
+        personality:
+          type: object
+          additionalProperties:
+            type: integer
+        aptitude:
+          type: object
+          additionalProperties:
+            type: integer
+        careerInterest:
+          type: object
+          additionalProperties:
+            type: integer
+        workStyle:
+          type: object
+          additionalProperties:
+            type: integer
+        skills:
+          type: object
+          additionalProperties:
+            type: integer
+
+    AssessmentInput:
+      type: object
+      required: [userInfo, answers]
+      properties:
+        userInfo:
+          $ref: "#/components/schemas/UserInfo"
+        answers:
+          $ref: "#/components/schemas/AssessmentAnswers"
+
+    Assessment:
+      type: object
+      required: [id, fullName, age, gender, education, stream, occupation, city, state, phone, status, createdAt]
+      properties:
+        id:
+          type: integer
+        fullName:
+          type: string
+        age:
+          type: integer
+        gender:
+          type: string
+        education:
+          type: string
+        stream:
+          type: string
+        occupation:
+          type: string
+        city:
+          type: string
+        state:
+          type: string
+        phone:
+          type: string
+        email:
+          type: ["string", "null"]
+        personalityScore:
+          type: ["number", "null"]
+        aptitudeScore:
+          type: ["number", "null"]
+        interestScore:
+          type: ["number", "null"]
+        workStyleScore:
+          type: ["number", "null"]
+        skillScore:
+          type: ["number", "null"]
+        overallScore:
+          type: ["number", "null"]
+        status:
+          type: string
+          enum: [pending, analyzing, completed, failed]
+        createdAt:
+          type: string
+
+    AssessmentDetail:
+      type: object
+      required: [id, fullName, age, gender, education, stream, occupation, city, state, phone, status, createdAt]
+      properties:
+        id:
+          type: integer
+        fullName:
+          type: string
+        age:
+          type: integer
+        gender:
+          type: string
+        education:
+          type: string
+        stream:
+          type: string
+        occupation:
+          type: string
+        city:
+          type: string
+        state:
+          type: string
+        phone:
+          type: string
+        email:
+          type: ["string", "null"]
+        answers:
+          $ref: "#/components/schemas/AssessmentAnswers"
+        personalityScore:
+          type: ["number", "null"]
+        aptitudeScore:
+          type: ["number", "null"]
+        interestScore:
+          type: ["number", "null"]
+        workStyleScore:
+          type: ["number", "null"]
+        skillScore:
+          type: ["number", "null"]
+        overallScore:
+          type: ["number", "null"]
+        status:
+          type: string
+          enum: [pending, analyzing, completed, failed]
+        createdAt:
+          type: string
+        report:
+          $ref: "#/components/schemas/Report"
+
+    AssessmentListResponse:
+      type: object
+      required: [items, total, page, limit]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Assessment"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+
+    CareerRecommendation:
+      type: object
+      required: [career, compatibility, whyItMatches, requiredSkills, missingSkills, certifications, growthPotential, salaryRange]
+      properties:
+        career:
+          type: string
+        compatibility:
+          type: number
+        whyItMatches:
+          type: string
+        requiredSkills:
+          type: array
+          items:
+            type: string
+        missingSkills:
+          type: array
+          items:
+            type: string
+        certifications:
+          type: array
+          items:
+            type: string
+        growthPotential:
+          type: string
+        salaryRange:
+          type: string
+
+    RoadmapPlan:
+      type: object
+      required: [skills, courses, certifications, activities, targets]
+      properties:
+        skills:
+          type: array
+          items:
+            type: string
+        courses:
+          type: array
+          items:
+            type: string
+        certifications:
+          type: array
+          items:
+            type: string
+        activities:
+          type: array
+          items:
+            type: string
+        targets:
+          type: array
+          items:
+            type: string
+
+    Report:
+      type: object
+      required: [id, assessmentId, executiveSummary, personalityProfile, aptitudeProfile, careerInterestProfile, workStyleAnalysis, strengthAnalysis, weaknessAnalysis, hiddenPotential, blindSpots, confidenceScore, skillGapAnalysis, careerGrowthPotential, riskFactors, developmentRecommendations, topCareers, careersToAvoid, roadmap30Day, roadmap90Day, roadmap6Month, roadmap1Year, createdAt]
+      properties:
+        id:
+          type: integer
+        assessmentId:
+          type: integer
+        executiveSummary:
+          type: string
+        personalityProfile:
+          type: string
+        aptitudeProfile:
+          type: string
+        careerInterestProfile:
+          type: string
+        workStyleAnalysis:
+          type: string
+        strengthAnalysis:
+          type: string
+        weaknessAnalysis:
+          type: string
+        hiddenPotential:
+          type: string
+        blindSpots:
+          type: string
+        confidenceScore:
+          type: number
+        skillGapAnalysis:
+          type: string
+        careerGrowthPotential:
+          type: string
+        riskFactors:
+          type: string
+        developmentRecommendations:
+          type: string
+        topCareers:
+          type: array
+          items:
+            $ref: "#/components/schemas/CareerRecommendation"
+        careersToAvoid:
+          type: array
+          items:
+            type: object
+            required: [career, reason]
+            properties:
+              career:
+                type: string
+              reason:
+                type: string
+        roadmap30Day:
+          $ref: "#/components/schemas/RoadmapPlan"
+        roadmap90Day:
+          $ref: "#/components/schemas/RoadmapPlan"
+        roadmap6Month:
+          $ref: "#/components/schemas/RoadmapPlan"
+        roadmap1Year:
+          $ref: "#/components/schemas/RoadmapPlan"
+        createdAt:
+          type: string
+
+    AdminStats:
+      type: object
+      required: [totalSubmissions, completedReports, pendingAnalysis, avgOverallScore, submissionsToday, submissionsThisWeek, topCareers, genderBreakdown, educationBreakdown, stateBreakdown]
+      properties:
+        totalSubmissions:
+          type: integer
+        completedReports:
+          type: integer
+        pendingAnalysis:
+          type: integer
+        avgOverallScore:
+          type: number
+        submissionsToday:
+          type: integer
+        submissionsThisWeek:
+          type: integer
+        topCareers:
+          type: array
+          items:
+            type: object
+            required: [career, count]
+            properties:
+              career:
+                type: string
+              count:
+                type: integer
+        genderBreakdown:
+          type: array
+          items:
+            type: object
+            required: [gender, count]
+            properties:
+              gender:
+                type: string
+              count:
+                type: integer
+        educationBreakdown:
+          type: array
+          items:
+            type: object
+            required: [education, count]
+            properties:
+              education:
+                type: string
+              count:
+                type: integer
+        stateBreakdown:
+          type: array
+          items:
+            type: object
+            required: [state, count]
+            properties:
+              state:
+                type: string
+              count:
+                type: integer
+
+    Question:
+      type: object
+      required: [id, section, questionText, questionType, options, weight]
+      properties:
+        id:
+          type: integer
+        section:
+          type: string
+        questionText:
+          type: string
+        questionType:
+          type: string
+        options:
+          type: array
+          items:
+            type: string
+        weight:
+          type: number
+
+    QuestionUpdate:
+      type: object
+      properties:
+        questionText:
+          type: string
+        options:
+          type: array
+          items:
+            type: string
+        weight:
+          type: number
+
+    QuestionBank:
+      type: object
+      required: [personality, aptitude, careerInterest, workStyle, skills]
+      properties:
+        personality:
+          type: array
+          items:
+            $ref: "#/components/schemas/Question"
+        aptitude:
+          type: array
+          items:
+            $ref: "#/components/schemas/Question"
+        careerInterest:
+          type: array
+          items:
+            $ref: "#/components/schemas/Question"
+        workStyle:
+          type: array
+          items:
+            $ref: "#/components/schemas/Question"
+        skills:
+          type: array
+          items:
+            $ref: "#/components/schemas/Question"
+
+    Settings:
+      type: object
+      required: [id, telegramBotToken, telegramChatId, adminPassword, updatedAt]
+      properties:
+        id:
+          type: integer
+        telegramBotToken:
+          type: ["string", "null"]
+        telegramChatId:
+          type: ["string", "null"]
+        adminPassword:
+          type: string
+        updatedAt:
+          type: string
+
+    SettingsUpdate:
+      type: object
+      properties:
+        telegramBotToken:
+          type: string
+        telegramChatId:
+          type: string
+        adminPassword:
+          type: string
+
+    TelegramTestResult:
+      type: object
+      required: [success, message]
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
